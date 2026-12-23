@@ -188,6 +188,11 @@ $('chk').onsubmit = function(e) {
   box.hidden = false;
 };
 $('tv').onclick = function() { window.open('tv.html', 'mii-bingo-tv', 'width=1280,height=720'); };
+// If the caller is open in another tab, keep both on the same game
+window.addEventListener('storage', function(e) {
+  if (e.key !== KEY || !e.newValue) return;
+  stopAuto(); G = Bingo.load(KEY, G); $('ask').hidden = true; if (!G.n) clearCheck(); draw();
+});
 if (tv) tv.onmessage = function(e) { if (e.data === 'hello') send(); };
 draw();
 </script>

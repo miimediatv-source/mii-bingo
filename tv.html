@@ -105,8 +105,15 @@ function draw(d, first) {
   }
   shown = n; count = c.length; $('count').textContent = count;
 }
-var g = Bingo.load('mii-bingo-game', null);
-draw(g ? { calls: g.order.slice(0, g.n), stage: g.stage } : { calls: [], stage: 0 }, true);
+// The saved game is the truth. Messages make it instant; checking every second means it can't get stuck.
+function sync(first) {
+  var g = Bingo.load('mii-bingo-game', null);
+  if (g) draw({ calls: g.order.slice(0, g.n), stage: g.stage }, first === true);
+  else if (first === true) draw({ calls: [], stage: 0 }, true);
+}
+sync(true);
+window.addEventListener('storage', sync);
+setInterval(sync, 1000);
 if ('BroadcastChannel' in window) {
   var ch = new BroadcastChannel('mii-bingo');
   ch.onmessage = function(e) { if (!e.data) return; if (e.data.calls) draw(e.data); if (e.data.win) showWin(e.data.win); if (e.data.unwin) hideWin(); };
