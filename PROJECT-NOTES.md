@@ -9,6 +9,7 @@ Paste into a new Claude Project (as instructions or a file), or keep beside the 
 - `bingo.js`: ticket engine, number nicknames, storage helpers
 - `caller.html`, `tv.html`, `tickets.html`, `index.html` (phone ticket), `style.css`
 - `fx.js`: confetti. `club.webp`: club building artwork
+- `voices.js`, `record.html`: club voice recordings, stored in IndexedDB and shared as text files
 - `test.js`: run with `node test.js` after any change to `bingo.js`
 
 ## Decisions so far
@@ -16,6 +17,7 @@ Paste into a new Claude Project (as instructions or a file), or keep beside the 
 - Ticket codes rebuild tickets, so there's no database and no names are stored
 - Changing how `bingo.js` makes tickets breaks every ticket already printed
 - Caller and TV talk through BroadcastChannel, so they must share a browser
+- No AI copies of celebrity voices. Real people record the calls
 - Phone tickets are for fun only until licensing has been checked
 
 ## To check before using phone tickets for money or prizes

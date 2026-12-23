@@ -7,6 +7,7 @@
 | `caller.html` | The caller: draws numbers, checks tickets, opens the TV board |
 | `tv.html` | The big screen: opened from the caller page |
 | `tickets.html` | Prints paper tickets, six to an A4 sheet |
+| `record.html` | Anyone lending their voice: records the calls on a phone or laptop |
 | `index.html` | A ticket on your phone, for free games |
 
 ## Running a game
@@ -19,6 +20,13 @@
 The TV shows a winner screen with confetti as soon as a winning ticket is checked. It clears itself, or goes when you call the next number.
 
 Refreshing the caller page doesn't lose the game.
+
+## Club voices
+
+1. Each person opens `record.html`, records their numbers and presses **Send my recordings**. It makes a `bingo-voice-name.txt` file.
+2. On the caller laptop, tick **Read numbers aloud**, press **Add club voices** and pick the files.
+
+Recordings stay on that laptop, in that browser, so keep the files as a backup. Numbers nobody has recorded use the computer voice. Don't upload voice files to this public repo unless everyone in them is happy with that.
 
 ## How ticket checking works
 

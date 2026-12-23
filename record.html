@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0806">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>Record bingo calls</title>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:0 14px 40px}
+.crest{height:50px;width:auto}
+label{display:block;font-weight:500;margin-bottom:.35rem}
+select{width:100%;font-size:1rem;background:#150b07;border:1.5px solid var(--line);border-radius:12px;padding:.7rem 1rem}
+.f{margin-bottom:14px}.wide{width:100%}
+.say{text-align:center}
+.say .ball{width:118px;font-size:3.3rem;margin:4px auto 12px}
+.say h1{font-size:1.5rem;line-height:1.2}
+#rec{width:100%;min-height:72px;font-size:1.3rem;margin:16px 0 10px}
+#rec.on{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.75}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#msg{min-height:1.5em;margin-top:10px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:16px 0}
+.grid button{aspect-ratio:1.1;border-radius:8px;background:#150b07;border:1px solid #38200f;color:#a08a7b;font-weight:600;font-size:.92rem}
+.grid .done{background:#2f7a22;border-color:#3f9a30;color:#fff}.grid [aria-current=true]{outline:2.5px solid #fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img class="crest" src="club.webp" alt="Madeley Club"><div><b>Record bingo calls</b><small id="sub">Be the voice of the bingo</small></div></header>
+  <div class="card" id="start">
+    <div class="f" id="old-f" hidden><label for="old">Who's recording?</label><select id="old"></select></div>
+    <div class="f" id="name-f"><label for="name">Your name</label><input type="text" id="name" maxlength="30" autocomplete="off" placeholder="e.g. Brenda"></div>
+    <div class="f"><label for="set">Which numbers?</label><select id="set"><option value="0">All 90</option></select></div>
+    <button class="btn main wide" id="go">Start</button>
+    <p class="hint" style="margin-top:12px">Your recordings stay on this device until you send them. They'll be played at bingo nights.</p>
+  </div>
+  <div id="studio" hidden>
+    <div class="card say">
+      <div class="ball" id="ball"></div>
+      <h1 id="line"></h1><p class="hint">Say it your way. Ham it up!</p>
+      <button class="btn main" id="rec">Record</button>
+      <div class="two"><button class="btn" id="play">Play it back</button><button class="btn" id="next">Next number</button></div>
+      <div id="msg" role="status"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <button class="btn main wide" id="send">Send my recordings</button>
+    <p class="hint" id="send-tip" style="margin:10px 0"></p>
+    <button class="btn wide" id="back">Change person or numbers</button>
+  </div>
+</div>
+<script src="bingo.js"></script>
+<script src="voices.js"></script>
+<script>
+var $ = function(id) { return document.getElementById(id); }, P = null, list = [], cur = 1, stream = null, mr = null, limit = null, busy = false, people = [];
+for (var i = 0; i < 9; i++) { var o = document.createElement('option'); o.value = i + 1; o.textContent = (i * 10 + 1) + ' to ' + (i * 10 + 10); $('set').append(o); }
+async function home() {
+  try { people = await Voices.all(); } catch (e) { people = []; }
+  $('old').textContent = '';
+  people.concat([{ id: '', name: 'Someone new' }]).forEach(function(p) { var o = document.createElement('option'); o.value = p.id; o.textContent = p.name + (p.id ? ' (' + Object.keys(p.clips).length + ' done)' : ''); $('old').append(o); });
+  if (P) $('old').value = P.id;
+  $('old-f').hidden = !people.length; $('name-f').hidden = !!$('old').value;
+}
+$('old').onchange = function() { $('name-f').hidden = !!this.value; };
+$('go').onclick = function() {
+  P = people.filter(function(p) { return p.id === $('old').value; })[0];
+  if (!P) {
+    var name = $('name').value.trim(); if (!name) { $('name').focus(); return; }
+    P = { id: Date.now().toString(36) + Bingo.random(1e9).toString(36), name: name, clips: {} };
+  }
+  var s = +$('set').value; list = [];
+  for (var n = s ? s * 10 - 9 : 1; n <= (s ? s * 10 : 90); n++) list.push(n);
+  cur = list.filter(function(n) { return !P.clips[n]; })[0] || list[0];
+  $('grid').textContent = '';
+  list.forEach(function(n) { var b = document.createElement('button'); b.textContent = n; b.onclick = function() { if (!busy) { Voices.stop(); cur = n; msg(''); draw(); } }; $('grid').append(b); });
+  $('start').hidden = true; $('studio').hidden = false; msg(''); draw(); scrollTo(0, 0);
+};
+$('back').onclick = async function() { if (busy) return; letGo(); $('studio').hidden = true; $('start').hidden = false; $('name').value = ''; $('sub').textContent = 'Be the voice of the bingo'; await home(); };
+function msg(t) { $('msg').textContent = t; }
+function done() { return list.filter(function(n) { return P.clips[n]; }).length; }
+function draw() {
+  $('ball').className = 'ball c' + Math.min(8, Math.floor(cur / 10)); $('ball').textContent = cur;
+  $('line').textContent = '\u201C' + Bingo.NAMES[cur - 1] + ', ' + cur + '\u201D';
+  $('sub').textContent = P.name + ': ' + done() + ' of ' + list.length + ' done';
+  $('play').disabled = !P.clips[cur] || busy; $('next').disabled = busy; $('send').disabled = busy || !Object.keys(P.clips).length;
+  $('rec').className = 'btn main' + (busy ? ' on' : ''); $('rec').textContent = busy ? 'Tap when finished' : P.clips[cur] ? 'Record again' : 'Record';
+  Array.prototype.forEach.call($('grid').children, function(b, i) { b.className = P.clips[list[i]] ? 'done' : ''; b.setAttribute('aria-current', list[i] === cur); });
+}
+function letGo() { if (stream) stream.getTracks().forEach(function(t) { t.stop(); }); stream = null; }
+$('rec').onclick = async function() {
+  if (busy) { if (mr && mr.state === 'recording') mr.stop(); return; }
+  Voices.stop(); Voices.audio(); busy = true; msg('');
+  try {
+    if (!stream || !stream.active) stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+    var type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].filter(function(t) { return window.MediaRecorder && MediaRecorder.isTypeSupported(t); })[0], bits = [], n = cur;
+    mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : {});
+    mr.ondataavailable = function(e) { if (e.data.size) bits.push(e.data); };
+    mr.onstop = async function() {
+      clearTimeout(limit);
+      try {
+        var clip = await Voices.makeClip(new Blob(bits, { type: mr.mimeType }));
+        if (!clip) msg('Didn\u2019t hear anything. Try again, a bit closer.');
+        else { P.clips[n] = clip; await Voices.put(P); Voices.play(clip); msg(done() === list.length ? 'That\u2019s the lot! Send them below.' : 'Saved'); }
+      } catch (e) { console.error(e); msg('That didn\u2019t save. Try again.'); }
+      busy = false; draw();
+    };
+    mr.start(); limit = setTimeout(function() { if (mr.state === 'recording') mr.stop(); }, 7000);
+  } catch (e) { busy = false; msg(e.name === 'NotAllowedError' ? 'Allow the microphone for this site, then try again.' : 'Couldn\u2019t use the microphone.'); }
+  draw();
+};
+$('play').onclick = function() { Voices.play(P.clips[cur]); };
+$('next').onclick = function() {
+  Voices.stop(); var at = list.indexOf(cur), order = list.slice(at + 1).concat(list.slice(0, at + 1));
+  cur = order.filter(function(n) { return !P.clips[n]; })[0] || order[0]; msg(''); draw();
+};
+$('send').onclick = async function() {
+  var f = Voices.file(P);
+  if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ files: [f], title: 'Bingo voice: ' + P.name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); }, 5000);
+  $('send-tip').textContent = 'Saved as ' + f.name + ' in your downloads. Send that file to whoever runs the bingo.';
+};
+window.addEventListener('pagehide', letGo);
+home();
+</script>
+</body>
+</html>
