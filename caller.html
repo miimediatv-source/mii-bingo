@@ -130,21 +130,18 @@ $('voice').onchange = function() { saveVoice(); if (this.checked) speak(88); els
 $('who').onchange = function() { V.uri = this.value; saveVoice(); speak(88); };
 $('rate').onchange = function() { saveVoice(); speak(88); };
 $('try').onclick = function() { speak(1 + Bingo.random(90)); };
-function phrases(n) { // nickname, a beat, then the number the way a caller says it
-  var d = String(n).split('');
-  if (n < 10) return [Bingo.NAMES[n - 1] + '.', 'Number ' + n + '.'];
-  if (d[1] === '0') return [Bingo.NAMES[n - 1] + '.', n + '.'];
-  return [Bingo.NAMES[n - 1] + '.', d[0] + ' and ' + d[1] + '.', n + '.'];
+function phrase(n) { // one sentence with commas, so there are only short pauses
+  var d = String(n).split(''), name = Bingo.NAMES[n - 1];
+  if (n < 10) return name + ', number ' + n;
+  return name + ', ' + (d[1] === '0' ? '' : d[0] + ' and ' + d[1] + ', ') + n;
 }
 function speak(n) {
   speechSynthesis.cancel(); clearTimeout(sayTimer);
   sayTimer = setTimeout(function() { // Chrome can drop speech started straight after a cancel
     var v = voices.filter(function(v) { return v.voiceURI === $('who').value; })[0];
-    phrases(n).forEach(function(t) {
-      var u = new SpeechSynthesisUtterance(t);
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
-      u.rate = +$('rate').value; speechSynthesis.speak(u);
-    });
+    var u = new SpeechSynthesisUtterance(phrase(n));
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    u.rate = +$('rate').value; speechSynthesis.speak(u);
   }, 80);
 }
 function say(n) { if ($('voice').checked && window.speechSynthesis) speak(n); }
