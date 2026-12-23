@@ -11,7 +11,12 @@
 .wrap{max-width:1160px;margin:0 auto;padding:0 16px 40px}
 .layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.layout{grid-template-columns:330px minmax(0,1fr)}}
+.crest{height:46px;width:auto}
 .now{text-align:center}
+.now .ball.drop{animation:drop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes drop{from{transform:translateY(-60px) rotate(-300deg) scale(.5);opacity:0}}
+.board .new{animation:cell .5s}
+@keyframes cell{50%{transform:scale(1.35)}}
 .now .ball{width:190px;font-size:5.4rem;margin:4px auto 10px}
 .now .ball.none{font-size:1.1rem;opacity:.55}
 .nick{font-size:1.25rem;font-weight:600;min-height:1.5em}
@@ -42,7 +47,7 @@ select{background:#150b07;border:1.5px solid var(--line);border-radius:10px;padd
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="ball mini c0">90</div><div><b>Bingo caller</b><small id="count">Ready to start</small></div>
+  <header class="top"><img class="crest" src="club.webp" alt="Madeley Club"><div><b>Bingo caller</b><small id="count">Ready to start</small></div>
     <div class="r"><a class="btn" href="tickets.html" target="_blank">Print tickets</a><button class="btn main" id="tv">Open on TV</button></div></header>
   <div class="card ask" id="ask" hidden style="margin-bottom:14px"><b>Start a new game? This clears every number called.</b><div><button class="btn main" id="new-y">New game</button><button class="btn" id="new-n">Keep playing</button></div></div>
   <div class="layout">
@@ -148,7 +153,7 @@ function say(n) { if ($('voice').checked && window.speechSynthesis) speak(n); }
 function call() {
   if (G.n >= 90) return stopAuto();
   if (!G.n) G.started = Bingo.nowMinute();
-  G.n++; draw(); say(G.order[G.n - 1]); if (G.n >= 90) stopAuto();
+  G.n++; draw(); $('ball').classList.add('drop'); say(G.order[G.n - 1]); if (G.n >= 90) stopAuto();
 }
 function stopAuto() { clearInterval(timer); timer = null; $('auto').checked = false; }
 function startAuto() { clearInterval(timer); timer = setInterval(call, +$('secs').value * 1000); }
@@ -158,7 +163,7 @@ $('auto').onchange = function() { if (this.checked) { call(); if (G.n < 90) star
 $('secs').onchange = function() { if (timer) startAuto(); };
 $('new').onclick = function() { stopAuto(); if (!G.n) { G = newGame(); draw(); clearCheck(); } else { $('ask').hidden = false; $('ask').scrollIntoView({ block: 'center' }); } };
 $('new-n').onclick = function() { $('ask').hidden = true; };
-$('new-y').onclick = function() { G = newGame(); $('ask').hidden = true; clearCheck(); draw(); };
+$('new-y').onclick = function() { G = newGame(); $('ask').hidden = true; clearCheck(); draw(); if (tv) tv.postMessage({ unwin: 1 }); };
 document.querySelectorAll('#seg button').forEach(function(b) { b.onclick = function() { G.stage = +b.dataset.s; draw(); }; });
 document.addEventListener('keydown', function(e) { if (e.code === 'Space' && !/INPUT|BUTTON|SELECT|A/.test(e.target.tagName)) { e.preventDefault(); $('call').click(); } });
 
@@ -176,6 +181,7 @@ $('chk').onsubmit = function(e) {
     $('detail').textContent = future ? 'Check it and try again.' : 'This ticket was made after the first number was called.';
   } else if (at) {
     v.className = 'verdict yes'; v.textContent = 'Winner: ' + STAGE[G.stage].toLowerCase();
+    if (tv) tv.postMessage({ win: STAGE[G.stage] + ' on number ' + c[at - 1] });
     $('detail').textContent = at === c.length ? 'Won on the last number called, ' + c[at - 1] + '.' : 'Was ready on ' + c[at - 1] + ', ' + (c.length - at) + (c.length - at === 1 ? ' number' : ' numbers') + ' ago.';
   } else { v.className = 'verdict no'; v.textContent = 'No ' + STAGE[G.stage].toLowerCase() + ' yet'; $('detail').textContent = 'Called numbers are marked below.'; }
   box.innerHTML = '<table>' + t.map(function(r) { return '<tr>' + r.map(function(n) { return n ? '<td' + (c.indexOf(n) >= 0 ? ' class="hit"' : '') + '>' + n + '</td>' : '<td class="no"></td>'; }).join('') + '</tr>'; }).join('') + '</table>';

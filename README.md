@@ -16,6 +16,8 @@
 3. Pick 1 line, 2 lines or full house, then press **Call first number**. The space bar works too.
 4. When someone shouts, type their ticket code under **Check a ticket**.
 
+The TV shows a winner screen with confetti as soon as a winning ticket is checked. It clears itself, or goes when you call the next number.
+
 Refreshing the caller page doesn't lose the game.
 
 ## How ticket checking works

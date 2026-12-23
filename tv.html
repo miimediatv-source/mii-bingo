@@ -12,48 +12,107 @@
 body{font-size:1.45vw;height:100vh;min-height:0;overflow:hidden;padding:2.2vw 2.6vw;display:grid;grid-template-columns:34vw 1fr;gap:2.6vw}
 .left{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;min-height:0}
 .for{font-size:1.5em;font-weight:700;color:#1a0b04;background:var(--or);border-radius:99px;padding:.3em 1.3em}
-#ball{width:min(25vw,46vh);font-size:min(12vw,22vh)}
-#ball.none{font-size:2vw;opacity:.6}
-#ball.pop{animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
-@keyframes pop{from{transform:scale(.6);opacity:0}}
+.for.bump{animation:bump .6s}
+@keyframes bump{30%{transform:scale(1.18) rotate(-2deg)}60%{transform:scale(.96) rotate(1deg)}}
+.stagebox{position:relative;width:min(25vw,46vh);aspect-ratio:1}
+.glow{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,var(--b,#ff7a2b),transparent 66%);opacity:.32;animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.55;transform:scale(1.06)}}
+#ball{position:relative;width:100%;font-size:min(12vw,22vh)}
+#ball.drop{animation:drop 1s cubic-bezier(.3,.7,.4,1)}
+@keyframes drop{0%{transform:translate(-26vw,-70vh) rotate(-760deg)}52%{transform:translate(0,3vh) rotate(-40deg) scale(1.06,.93)}68%{transform:translate(0,-7vh) rotate(8deg)}84%{transform:translate(0,1vh) rotate(-3deg) scale(1.03,.97)}100%{transform:none}}
 #nick{font-size:2.1em;font-weight:700;line-height:1.15;min-height:1.2em}
+#nick span{display:inline-block;white-space:pre;animation:letter .45s backwards cubic-bezier(.2,1.7,.4,1)}
+@keyframes letter{from{opacity:0;transform:translateY(.7em) scale(.5)}}
+.last .ball:first-child{animation:slide .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes slide{from{transform:translateX(-5vw) rotate(-200deg);opacity:0}}
 .last{display:flex;gap:.7vw}.last .ball{width:4.6vw;font-size:2vw}
 .right{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
 .board{flex:1;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(9,1fr);gap:.45vw}
 .board span{display:grid;place-items:center;border-radius:.6vw;background:#150b07;border:1px solid #38200f;color:#80695a;font-weight:700;font-size:min(2.1vw,4vh);font-variant-numeric:tabular-nums}
 .board .on{background:var(--or);color:#1a0b04;border-color:var(--or)}
-.board .new{background:#fff}
+.board .new{background:#fff;animation:cell .7s .75s backwards}
+@keyframes cell{0%{transform:scale(0);background:var(--or)}55%{transform:scale(1.45)}}
 .join{display:flex;align-items:center;gap:1.4vw}
-#qr{background:#fff;border-radius:.8vw;padding:.7vw}#qr img,#qr canvas{width:7.4vw;height:7.4vw;display:block}#qr img[style*=none]{display:none}
 .join b{display:block;font-size:1.25em}.join span{color:var(--mut)}
-.num{margin-left:auto;text-align:right}
+.join img.club{height:8.4vw;width:auto;margin-left:auto}
+.num{text-align:right}
+/* before the first number */
+#idle{position:fixed;inset:0;z-index:5;display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:3vw;padding:4vw;background:radial-gradient(70% 90% at 30% 40%,#4a2110,transparent),#0e0806;overflow:hidden;transition:opacity .5s,transform .5s}
+#idle.off{opacity:0;transform:scale(1.08);pointer-events:none}
+#idle .club{width:100%;height:auto;animation:sway 5s ease-in-out infinite}
+@keyframes sway{50%{transform:translateY(-1vw) scale(1.015)}}
+#idle h1{font-size:5.2vw;line-height:1.05}#idle h1 span{color:var(--or);display:block}
+#idle .scan{display:flex;align-items:center;gap:1.6vw;margin-top:2.4vw;font-size:1.7vw;font-weight:500}
+.qr{background:#fff;border-radius:.8vw;padding:.8vw;flex-shrink:0}.qr img,.qr canvas{width:100%;height:auto;display:block}.qr img[style*=none]{display:none}
+#idle .qr{width:13vw}.join .qr{width:8.8vw}
+.float{position:absolute;bottom:-12vw;animation:rise linear infinite;opacity:.9}
+@keyframes rise{to{transform:translateY(-140vh) rotate(720deg)}}
+#idle>:not(.float){position:relative;z-index:1}
+/* winner */
+#win{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;text-align:center;background:#0e0806ee;opacity:0;pointer-events:none;transition:opacity .3s}
+#win.on{opacity:1}
+#win b{font-size:11vw;line-height:1;color:var(--or);text-shadow:0 0 3vw #ff7a2b88}
+#win.on b{animation:win 1s cubic-bezier(.2,1.6,.4,1),bounce 1.1s 1s ease-in-out infinite}
+@keyframes win{from{transform:scale(0) rotate(-18deg)}}@keyframes bounce{50%{transform:translateY(-1.4vw) scale(1.03)}}
+#win span{font-size:3.6vw;font-weight:600;margin-top:1vw}
+#win img{height:17vw;width:auto;margin-bottom:1vw}
 </style>
 </head>
 <body>
-<div class="left"><div class="for" id="stage">Playing for 1 line</div><div class="ball none" id="ball">Eyes down soon</div><div id="nick"></div><div class="last" id="last"></div></div>
+<div class="left"><div class="for" id="stage">Playing for 1 line</div><div class="stagebox" id="sb"><div class="glow"></div><div class="ball none" id="ball"></div></div><div id="nick"></div><div class="last" id="last"></div></div>
 <div class="right"><div class="board" id="board"></div>
-<div class="join"><div id="qr"></div><div><b>Play on your phone, just for fun</b><span>Scan for a ticket before the first number</span></div><div class="num"><b id="count">0</b><span>called</span></div></div></div>
+<div class="join"><div class="qr"></div><div><b>Play on your phone, just for fun</b><span>Scan for a ticket before the first number</span></div><img class="club" src="club.webp" alt="Madeley Club"><div class="num"><b id="count">0</b><span>called</span></div></div></div>
+<div id="idle"><img class="club" src="club.webp" alt="Madeley Club"><div><h1>Madeley Club <span>Bingo</span></h1><div class="scan"><div class="qr"></div><div>Scan for a phone ticket, just for fun.<br>Eyes down soon!</div></div></div></div>
+<div id="win" role="status"><img src="club.webp" alt=""><b>Winner!</b><span id="win-t"></span></div>
 <script src="bingo.js"></script>
+<script src="fx.js"></script>
 <script>
-var $ = function(id) { return document.getElementById(id); }, shown = 0;
+var $ = function(id) { return document.getElementById(id); }, shown = 0, count = 0, stage = null, stopConfetti = null, winTimer = null;
+var B = ['#ff7a2b', '#ffc233', '#5fd04a', '#28c1b3', '#3f9bff', '#8f77ff', '#e061e8', '#ff5c93', '#ff4a3d'];
 for (var i = 1; i <= 90; i++) { var s = document.createElement('span'); s.textContent = i; $('board').append(s); }
-function col(n) { return 'c' + Math.min(8, Math.floor(n / 10)); }
-function draw(d) {
-  var c = d.calls, n = c[c.length - 1];
+function dec(n) { return Math.min(8, Math.floor(n / 10)); }
+for (i = 0; i < 11; i++) { // balls drifting up behind the title
+  var f = document.createElement('div'), n = 1 + Math.floor(Math.random() * 90), size = 4 + Math.random() * 6;
+  f.className = 'ball float c' + dec(n); f.textContent = n;
+  f.style.cssText = 'left:' + (i * 4.2 + Math.random() * 3) + '%;width:' + size + 'vw;font-size:' + size * .42 + 'vw;animation-duration:' + (11 + Math.random() * 10) + 's;animation-delay:-' + Math.random() * 20 + 's';
+  $('idle').append(f);
+}
+function replay(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+function hideWin() { clearTimeout(winTimer); $('win').classList.remove('on'); if (stopConfetti) stopConfetti(); stopConfetti = null; }
+function showWin(what) {
+  hideWin(); $('win-t').textContent = what; $('win').classList.add('on'); stopConfetti = confetti(7);
+  winTimer = setTimeout(hideWin, 11000);
+}
+function draw(d, first) {
+  var c = d.calls, n = c[c.length - 1], moved = !first && n && c.length > count && n !== shown;
+  if (c.length !== count) hideWin();
+  $('idle').classList.toggle('off', !!n);
   $('stage').textContent = 'Playing for ' + ['1 line', '2 lines', 'a full house'][d.stage];
-  $('ball').textContent = n || 'Eyes down soon'; $('ball').className = 'ball ' + (n ? col(n) : 'none');
-  if (n && n !== shown) { void $('ball').offsetWidth; $('ball').classList.add('pop'); }
-  shown = n;
-  $('nick').textContent = n ? Bingo.NAMES[n - 1] : '';
-  $('last').textContent = '';
-  c.slice(-6, -1).reverse().forEach(function(x) { var b = document.createElement('div'); b.className = 'ball ' + col(x); b.textContent = x; $('last').append(b); });
-  Array.prototype.forEach.call($('board').children, function(e, i) { e.className = c.indexOf(i + 1) < 0 ? '' : i + 1 === n ? 'on new' : 'on'; });
-  $('count').textContent = c.length;
+  if (stage !== null && stage !== d.stage) replay($('stage'), 'bump');
+  stage = d.stage;
+  if (n !== shown) {
+    $('ball').className = 'ball ' + (n ? 'c' + dec(n) : 'none'); $('ball').textContent = n || '';
+    $('sb').style.setProperty('--b', n ? B[dec(n)] : B[0]);
+    if (moved) replay($('ball'), 'drop');
+    $('nick').textContent = '';
+    if (n) Bingo.NAMES[n - 1].split(' ').forEach(function(w, wi, all) { // keep words whole when wrapping
+      var word = document.createElement('span'); word.textContent = w; word.style.animationDelay = (moved ? .75 : 0) + wi * .12 + 's';
+      $('nick').append(word, wi < all.length - 1 ? ' ' : '');
+    });
+    $('last').textContent = '';
+    c.slice(-6, -1).reverse().forEach(function(x) { var b = document.createElement('div'); b.className = 'ball c' + dec(x); b.textContent = x; $('last').append(b); });
+    Array.prototype.forEach.call($('board').children, function(e, i) { e.className = c.indexOf(i + 1) < 0 ? '' : i + 1 === n ? 'on new' : 'on'; });
+  }
+  shown = n; count = c.length; $('count').textContent = count;
 }
 var g = Bingo.load('mii-bingo-game', null);
-draw(g ? { calls: g.order.slice(0, g.n), stage: g.stage } : { calls: [], stage: 0 });
-if ('BroadcastChannel' in window) { var ch = new BroadcastChannel('mii-bingo'); ch.onmessage = function(e) { if (e.data && e.data.calls) draw(e.data); }; ch.postMessage('hello'); }
-try { new QRCode($('qr'), { text: new URL('index.html', location.href).href, width: 240, height: 240 }); } catch (e) { $('qr').hidden = true; }
+draw(g ? { calls: g.order.slice(0, g.n), stage: g.stage } : { calls: [], stage: 0 }, true);
+if ('BroadcastChannel' in window) {
+  var ch = new BroadcastChannel('mii-bingo');
+  ch.onmessage = function(e) { if (!e.data) return; if (e.data.calls) draw(e.data); if (e.data.win) showWin(e.data.win); if (e.data.unwin) hideWin(); };
+  ch.postMessage('hello');
+}
+document.querySelectorAll('.qr').forEach(function(q) { try { new QRCode(q, { text: new URL('index.html', location.href).href, width: 320, height: 320 }); } catch (e) { q.hidden = true; } });
 </script>
 </body>
 </html>

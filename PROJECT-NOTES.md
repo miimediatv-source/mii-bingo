@@ -8,6 +8,7 @@ Paste into a new Claude Project (as instructions or a file), or keep beside the 
 ## Files
 - `bingo.js`: ticket engine, number nicknames, storage helpers
 - `caller.html`, `tv.html`, `tickets.html`, `index.html` (phone ticket), `style.css`
+- `fx.js`: confetti. `club.webp`: club building artwork
 - `test.js`: run with `node test.js` after any change to `bingo.js`
 
 ## Decisions so far
@@ -22,5 +23,6 @@ Gambling Commission guidance treats bingo over the internet as online bingo. Ask
 Rules for bingo in clubs: https://www.gamblingcommission.gov.uk/authorities/guide/page/bingo-in-pubs-and-clubs
 
 ## Ideas for later
+- Add the club's characters to the TV idle, number and winner screens (artwork needed from Ian)
 - Phone tickets that see called numbers live (needs a backend)
 - 75-ball, themed nights, sponsor messages on the TV
