@@ -18,7 +18,9 @@ Paste into a new Claude Project (as instructions or a file), or keep beside the 
 - Changing how `bingo.js` makes tickets breaks every ticket already printed
 - Caller and TV talk through BroadcastChannel, so they must share a browser
 - No AI copies of celebrity voices. Real people record the calls
-- Phone tickets are for fun only until licensing has been checked
+- Phone tickets are for fun only: no money, no prizes. Club rules don't allow online bingo without a licence, so names and payment are logged for paper tickets only
+- The club's own numbered tickets are added as batches per game. Winning numbers are typed in, because the app doesn't know what's printed on them
+- Batches, sales list and printed sheet numbers live in localStorage on the caller laptop
 
 ## To check before using phone tickets for money or prizes
 Gambling Commission guidance treats bingo over the internet as online bingo. Ask the Commission or the council's licensing team first.

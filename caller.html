@@ -33,6 +33,15 @@
 .col{display:grid;gap:16px;align-content:start;grid-template-columns:minmax(0,1fr)}
 @media(max-width:520px){.top{flex-wrap:wrap}.top .r{margin-left:0;width:100%}.top .r>*{flex:1}.now .ball{width:140px;font-size:4rem}}
 h2{font-size:1.05rem;margin-bottom:.6rem}
+.sell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-top:10px}
+@media(max-width:520px){.sell{grid-template-columns:1fr 1fr}.sell .btn{grid-column:1/-1}}
+#sold-card h3{font-size:.95rem;margin-top:14px}#own{margin-top:10px}#own .chk{margin-top:6px}
+.sale input{width:104px;padding:.4rem .6rem;text-align:center}
+#sold{margin-top:10px;max-height:330px;overflow-y:auto}
+.sale{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;border-top:1px solid #38200f;padding:7px 0}
+.sale b{overflow-wrap:anywhere}.sale span{display:block;font-size:.85rem;color:var(--mut)}
+.sale button{min-height:40px;padding:0 .8rem;border:1px solid var(--line);border-radius:99px;font-weight:600;font-size:.9rem;color:#ff9d94}
+.sale .paid{color:var(--green);border-color:#2f7a22}.sale .rm{border:0;color:var(--mut);font-weight:400;text-decoration:underline;padding:0 .2rem}
 .chk{display:flex;gap:8px}.chk input{text-transform:uppercase}
 .verdict{font-size:1.15rem;font-weight:600;margin:12px 0 4px}.verdict.yes{color:var(--green)}.verdict.no{color:#ff8a80}
 .verdict+.hint{margin-bottom:10px;color:var(--soft)}
@@ -50,7 +59,7 @@ select{background:#150b07;border:1.5px solid var(--line);border-radius:10px;padd
 <div class="wrap">
   <header class="top"><img class="crest" src="club.webp" alt="Madeley Club"><div><b>Bingo caller</b><small id="count">Ready to start</small></div>
     <div class="r"><a class="btn" href="tickets.html" target="_blank">Print tickets</a><button class="btn main" id="tv">Open on TV</button></div></header>
-  <div class="card ask" id="ask" hidden style="margin-bottom:14px"><b>Start a new game? This clears every number called.</b><div><button class="btn main" id="new-y">New game</button><button class="btn" id="new-n">Keep playing</button></div></div>
+  <div class="card ask" id="ask" hidden style="margin-bottom:14px"><b>Start a new game? This clears every number called.</b><label class="opt" id="wipe-l"><input type="checkbox" id="wipe">Clear this game's tickets and names too</label><div><button class="btn main" id="new-y">New game</button><button class="btn" id="new-n">Keep playing</button></div></div>
   <div class="layout">
     <div class="col">
       <div class="card now">
@@ -81,10 +90,23 @@ select{background:#150b07;border:1.5px solid var(--line);border-radius:10px;padd
         <div class="seg" id="seg"><button data-s="0">1 line</button><button data-s="1">2 lines</button><button data-s="2">Full house</button></div>
         <div class="board" id="board"></div>
       </div>
+      <div class="card" id="sold-card">
+        <h2 id="sold-h">Tickets</h2>
+        <p class="hint" id="sold-hint"></p>
+        <h3>Our own numbered tickets</h3>
+        <form class="sell" id="batch"><input type="text" id="from" inputmode="numeric" placeholder="First no." aria-label="First ticket number" autocomplete="off"><input type="text" id="to" inputmode="numeric" placeholder="Last no." aria-label="Last ticket number" autocomplete="off"><button class="btn main">Add batch</button></form>
+        <p class="hint" id="batch-msg" role="status"></p>
+        <div id="batches"></div>
+        <h3 id="names-h">Who bought what</h3>
+        <form class="sell" id="sell"><input type="text" id="sheet" placeholder="Ticket no. or code" aria-label="Ticket number, range, sheet number or code" autocomplete="off" spellcheck="false"><input type="text" id="buyer" maxlength="40" placeholder="Name" aria-label="Name" autocomplete="off"><button class="btn main">Add as paid</button></form>
+        <p class="hint" id="sell-msg" role="status"></p>
+        <div id="sold"></div>
+      </div>
       <div class="card">
         <h2>Check a ticket</h2>
-        <form class="chk" id="chk"><input type="text" id="code" placeholder="Ticket code, e.g. K7M-4Q2X-3" aria-label="Ticket code" autocomplete="off" spellcheck="false"><button class="btn main">Check</button></form>
-        <div id="result" role="status"><div class="verdict" id="verdict"></div><div class="hint" id="detail"></div><div class="ticket" id="check-ticket" hidden></div></div>
+        <form class="chk" id="chk"><input type="text" id="code" placeholder="Ticket number or code" aria-label="Ticket number or code" autocomplete="off" spellcheck="false"><button class="btn main">Check</button></form>
+        <div id="result" role="status"><div class="verdict" id="verdict"></div><div class="hint" id="detail"></div><div class="ticket" id="check-ticket" hidden></div>
+          <form id="own" hidden><label class="hint" for="own-n" id="own-l"></label><div class="chk"><input type="text" id="own-n" inputmode="numeric" autocomplete="off"><button class="btn main">Check numbers</button></div></form></div>
       </div>
     </div>
   </div>
@@ -114,6 +136,7 @@ function draw() {
   c.slice(-6, -1).reverse().forEach(function(x) { var b = document.createElement('div'); b.className = 'ball ' + col(x); b.textContent = x; $('last').append(b); });
   Array.prototype.forEach.call($('board').children, function(e, i) { e.className = c.indexOf(i + 1) < 0 ? '' : i + 1 === n ? 'on new' : 'on'; });
   document.querySelectorAll('#seg button').forEach(function(b) { b.setAttribute('aria-pressed', +b.dataset.s === G.stage); });
+  drawSales();
   send();
 }
 // Voices come from the browser, so the list differs between Edge, Chrome and phones
@@ -201,9 +224,16 @@ function robot(n) {
   }, 80);
 }
 function say(n) { if ($('voice').checked) speak(n); }
+var warned = false;
 function call() {
   if (G.n >= 90) return stopAuto();
-  if (!G.n) G.started = Bingo.nowMinute();
+  if (!G.n) {
+    var owe = sales.filter(function(s) { return !s.paid; }).map(function(s) { return s.name; });
+    if (owe.length && !warned) { // one chance to sort it before the list locks
+      warned = true; stopAuto(); $('nick').textContent = 'Not paid: ' + owe.join(', ') + '. Mark them paid first, or press again to start without them.'; return;
+    }
+    warned = false; G.started = Bingo.nowMinute();
+  }
   G.n++; draw(); $('ball').classList.add('drop'); say(G.order[G.n - 1]); if (G.n >= 90) stopAuto();
 }
 function stopAuto() { clearInterval(timer); timer = null; $('auto').checked = false; }
@@ -212,28 +242,136 @@ $('call').onclick = function() { call(); if (timer) startAuto(); };
 $('undo').onclick = function() { stopAuto(); if (G.n) G.n--; if (!G.n) G.started = null; draw(); };
 $('auto').onchange = function() { if (this.checked) { call(); if (G.n < 90) startAuto(); } else stopAuto(); };
 $('secs').onchange = function() { if (timer) startAuto(); };
-$('new').onclick = function() { stopAuto(); if (!G.n) { G = newGame(); draw(); clearCheck(); } else { $('ask').hidden = false; $('ask').scrollIntoView({ block: 'center' }); } };
+$('new').onclick = function() { stopAuto(); $('wipe').checked = batches.length > 0; $('wipe-l').hidden = !limited(); if (!G.n && !limited()) { G = newGame(); draw(); clearCheck(); } else { $('ask').hidden = false; $('ask').scrollIntoView({ block: 'center' }); } };
 $('new-n').onclick = function() { $('ask').hidden = true; };
-$('new-y').onclick = function() { G = newGame(); $('ask').hidden = true; clearCheck(); draw(); if (tv) tv.postMessage({ unwin: 1 }); };
-document.querySelectorAll('#seg button').forEach(function(b) { b.onclick = function() { G.stage = +b.dataset.s; draw(); }; });
+$('new-y').onclick = function() { G = newGame(); if ($('wipe').checked) wipeTickets(); $('ask').hidden = true; clearCheck(); draw(); if (tv) tv.postMessage({ unwin: 1 }); };
+document.querySelectorAll('#seg button').forEach(function(b) { b.onclick = function() { G.stage = +b.dataset.s; draw(); if (ownNo) checkOwn(ownNo); }; });
 document.addEventListener('keydown', function(e) { if (e.code === 'Space' && !/INPUT|BUTTON|SELECT|A/.test(e.target.tagName)) { e.preventDefault(); $('call').click(); } });
 
-function clearCheck() { $('verdict').textContent = $('detail').textContent = $('code').value = ''; $('check-ticket').hidden = true; }
+// ---------- who bought which paper tickets (kept on this laptop only) ----------
+var SKEY = 'mii-bingo-sales', sales = Bingo.load(SKEY, []);
+// Batches of the club's own numbered tickets. "b" is the last one sold.
+var BKEY = 'mii-bingo-batches', batches = Bingo.load(BKEY, []);
+function limited() { return sales.length > 0 || batches.length > 0; } // is this game for listed tickets only?
+function batchFor(n) { return batches.filter(function(b) { return n >= b.a && n <= b.b; })[0]; }
+function wipeTickets() {
+  var next = batches.reduce(function(m, b) { return Math.max(m, b.b + 1); }, 0); // carry on from the last ticket sold
+  sales = []; batches = []; saveSales(); $('from').value = next || '';
+}
+function whole(t) { t = String(t).trim(); return /^\d{1,7}$/.test(t) ? +t : null; }
+$('batch').onsubmit = function(e) {
+  e.preventDefault(); if (G.n) return;
+  var a = whole($('from').value), b = whole($('to').value), m = $('batch-msg');
+  if (a === null || b === null || b < a) { m.textContent = 'Type the first and last ticket numbers, like 1001 and 1100.'; return; }
+  if (batches.some(function(x) { return a <= x.b && b >= x.a; })) { m.textContent = 'Some of those are already in a batch.'; return; }
+  batches.push({ a: a, b: b }); m.textContent = 'Added ' + (b - a + 1) + ' tickets.'; $('from').value = $('to').value = ''; saveSales();
+};
+function drawBatches() {
+  $('batch').hidden = $('batch-msg').hidden = !!G.n; $('batches').textContent = '';
+  batches.forEach(function(x) {
+    var d = document.createElement('div'), t = document.createElement('div'), b = document.createElement('b'), c = document.createElement('span'), i = document.createElement('input'), r = document.createElement('button');
+    d.className = 'sale'; b.textContent = 'From ' + x.a; c.textContent = (x.b - x.a + 1) + ' tickets. Set the end to the last one sold.'; if (G.n) c.textContent = (x.b - x.a + 1) + ' tickets in play'; t.append(b, c);
+    i.type = 'text'; i.inputMode = 'numeric'; i.value = x.b; i.disabled = !!G.n; i.setAttribute('aria-label', 'Last ticket sold');
+    i.onchange = function() {
+      var n = whole(i.value), m = $('batch-msg'), late = sales.filter(function(s) { return s.own && s.own[0] >= x.a && s.own[1] <= x.b && s.own[1] > n; })[0];
+      if (n === null || n < x.a) m.textContent = 'The last ticket has to be ' + x.a + ' or higher.';
+      else if (late) m.textContent = 'Ticket ' + late.own[1] + ' is down to ' + late.name + '. Remove that first.';
+      else if (batches.some(function(y) { return y !== x && n >= y.a && x.a <= y.b; })) m.textContent = 'That runs into another batch.';
+      else { x.b = n; m.textContent = (n - x.a + 1) + ' tickets in play.'; }
+      saveSales();
+    };
+    r.type = 'button'; r.textContent = 'Remove'; r.className = 'rm'; r.hidden = !!G.n;
+    r.onclick = function() { if (r.textContent === 'Remove') { r.textContent = 'Sure?'; return; } batches.splice(batches.indexOf(x), 1); sales = sales.filter(function(s) { return !s.own || s.own[0] < x.a || s.own[1] > x.b; }); saveSales(); };
+    d.append(t, i, r); $('batches').append(d);
+  });
+}
+function saveSales() { warned = false; if (!G.n) $('nick').textContent = ''; Bingo.save(SKEY, sales); Bingo.save(BKEY, batches); drawSales(); send(); }
+function saleFor(p) { return sales.filter(function(s) { if (p.own) return s.own && p.own >= s.own[0] && p.own <= s.own[1]; return s.strip === p.strip && (!s.n || s.n === p.n); })[0]; }
+function saleName(s) { if (s.own) return s.own[0] === s.own[1] ? 'Ticket ' + s.own[0] : 'Tickets ' + s.own[0] + ' to ' + s.own[1]; return (s.sheet ? 'Sheet ' + s.sheet : s.strip) + (s.n ? ', ticket ' + s.n : s.sheet ? '' : ', all 6 tickets'); }
+function drawSales() {
+  var owed = sales.filter(function(s) { return !s.paid; }).length;
+  drawBatches();
+  $('sold-h').textContent = 'Tickets for this game';
+  $('names-h').textContent = 'Who bought what' + (sales.length ? ': ' + sales.length + (owed ? ', ' + owed + ' not paid' : ', all paid') : ' (optional)');
+  $('sell').hidden = $('sell-msg').hidden = !!G.n;
+  $('sold-card').style.order = G.n ? 1 : 0; // checking wins matters more once playing
+  $('sold-hint').textContent = G.n ? 'Closed: the game has started. ' + (sales.length ? 'Only tickets with a name below can win.' : batches.length ? 'Only tickets in the batch can win.' : 'No tickets were added, so any ticket made before the start can win.')
+    : (sales.length ? 'Only tickets with a name below can win.' : batches.length ? 'Any ticket in the batch can win. Add names and only named ones can.' : 'Add the tickets for this game and only those can win. Leave it empty for a free game.') + ' It locks at the first number.';
+  $('sold').textContent = '';
+  sales.slice().reverse().forEach(function(s) {
+    var d = document.createElement('div'), t = document.createElement('div'), b = document.createElement('b'), c = document.createElement('span'), p = document.createElement('button'), x = document.createElement('button');
+    d.className = 'sale'; b.textContent = s.name; c.textContent = saleName(s); t.append(b, c);
+    p.textContent = s.paid ? 'Paid' : 'Not paid'; p.className = s.paid ? 'paid' : ''; p.setAttribute('aria-pressed', !!s.paid); p.disabled = !!G.n; p.onclick = function() { s.paid = !s.paid; saveSales(); };
+    x.textContent = 'Remove'; x.className = 'rm'; x.hidden = !!G.n; x.onclick = function() { if (x.textContent === 'Remove') { x.textContent = 'Sure?'; return; } sales.splice(sales.indexOf(s), 1); saveSales(); };
+    d.append(t, p, x); $('sold').append(d);
+  });
+}
+$('sell').onsubmit = function(e) {
+  e.preventDefault(); if (G.n) return;
+  var raw = $('sheet').value.trim(), name = $('buyer').value.trim(), out = $('sell-msg'), sale = null, p;
+  var span = raw.match(/^(\d{1,7})(?:\s*(?:-|to)\s*(\d{1,7}))?$/i), first = span && +span[1], last = span && +(span[2] || span[1]);
+  if (span && batchFor(first)) { // the club's own tickets, one or a run of them
+    if (last < first || batchFor(last) !== batchFor(first)) { out.textContent = 'Those aren\'t all in one batch.'; return; }
+    sale = { own: [first, last] };
+  } else if (span && (span[2] || batches.length)) { out.textContent = 'Ticket ' + raw + ' isn\'t in a batch for this game.'; return; }
+  else if (/^\d{1,4}$/.test(raw)) { // a sheet number from tickets printed on this laptop
+    var code = Bingo.load('mii-bingo-sheets', [])[raw - 1];
+    if (!code) { out.textContent = 'Sheet ' + raw + ' wasn\'t printed on this laptop. Type a ticket code from it instead.'; return; }
+    sale = { strip: code, n: 0, sheet: +raw };
+  } else if ((p = Bingo.parseCode(raw))) sale = { strip: p.strip, n: p.n };
+  else if ((p = Bingo.parseCode(raw + '1'))) sale = { strip: p.strip, n: 0 };
+  else { out.textContent = 'Type a ticket number like 1042, a run like 1042-1047, or a code like K7M-4Q2X-3.'; $('sheet').focus(); return; }
+  if (!name) { out.textContent = 'Who bought it?'; $('buyer').focus(); return; }
+  var clash = sales.filter(function(s) { if (sale.own || s.own) return sale.own && s.own && sale.own[0] <= s.own[1] && sale.own[1] >= s.own[0]; return s.strip === sale.strip && (!s.n || !sale.n || s.n === sale.n); })[0];
+  if (clash) { out.textContent = 'Already sold to ' + clash.name + '.'; return; }
+  sale.name = name; sale.paid = true; sales.push(sale); saveSales();
+  out.textContent = 'Added ' + name + '.'; $('sheet').value = $('buyer').value = ''; $('sheet').focus();
+};
+
+function clearCheck() { $('verdict').textContent = $('detail').textContent = $('code').value = ''; $('check-ticket').hidden = $('own').hidden = true; ownNo = null; }
+var ownNo = null, NEED = [5, 10, 15];
+function fail(title, detail) { $('verdict').className = 'verdict no'; $('verdict').textContent = title; $('detail').textContent = detail; }
+function paidFor(sale, listed) { // says why a ticket can't win, or nothing if it can
+  if (sale && !sale.paid) return [sale.name + ' hasn\'t paid for this ticket', 'Tickets have to be paid for before the first number.'];
+  if (!sale && (sales.length || !listed)) return ['Not one of this game\'s tickets', 'It wasn\'t added before the game started.'];
+}
+function checkOwn(n) {
+  var sale = saleFor({ own: n }), bad = paidFor(sale, !!batchFor(n));
+  if (bad) return fail(bad[0], bad[1]);
+  ownNo = n; $('verdict').className = 'verdict'; $('verdict').textContent = 'Ticket ' + n + (sale ? ': ' + sale.name + ', paid' : ' is in the batch');
+  $('detail').textContent = ''; $('own-l').textContent = 'Read the ' + NEED[G.stage] + ' winning numbers off the ticket (' + STAGE[G.stage].toLowerCase() + ')'; $('own-n').value = ''; $('own').hidden = false; $('own-n').focus();
+}
+$('own').onsubmit = function(e) {
+  e.preventDefault(); if (!ownNo) return;
+  var nums = ($('own-n').value.match(/\d+/g) || []).map(Number), c = calls(), need = NEED[G.stage], sale = saleFor({ own: ownNo });
+  var once = nums.filter(function(n, i) { return n >= 1 && n <= 90 && nums.indexOf(n) === i; });
+  if (once.length !== nums.length || nums.length !== need) return fail('Need ' + need + ' different numbers', 'You typed ' + nums.length + '. Put a space between each one.');
+  var missing = nums.filter(function(n) { return c.indexOf(n) < 0; });
+  if (missing.length) return fail('Not a winner', (missing.length > 1 ? 'These haven\'t' : 'This hasn\'t') + ' been called: ' + missing.join(', ') + '.');
+  win(sale ? sale.name : 'ticket ' + ownNo, Math.max.apply(null, nums.map(function(n) { return c.indexOf(n) + 1; })), c);
+};
+function win(who, at, c) {
+  $('verdict').className = 'verdict yes'; $('verdict').textContent = 'Winner: ' + (who ? who + ', ' : '') + STAGE[G.stage].toLowerCase();
+  if (tv) tv.postMessage({ win: (who ? who.charAt(0).toUpperCase() + who.slice(1) + ': ' : '') + STAGE[G.stage] + ' on number ' + c[at - 1] });
+  $('detail').textContent = at === c.length ? 'Won on the last number called, ' + c[at - 1] + '.' : 'Was ready on ' + c[at - 1] + ', ' + (c.length - at) + (c.length - at === 1 ? ' number' : ' numbers') + ' ago.';
+}
 $('chk').onsubmit = function(e) {
   e.preventDefault(); stopAuto(); // pause while a claim is checked
   var p = Bingo.parseCode($('code').value), v = $('verdict'), box = $('check-ticket');
-  box.hidden = true; $('detail').textContent = '';
-  if (!p) { v.className = 'verdict no'; v.textContent = 'That code isn\'t right'; $('detail').textContent = 'It should be 7 letters and numbers, then the ticket number from 1 to 6.'; return; }
+  box.hidden = $('own').hidden = true; ownNo = null; $('detail').textContent = '';
+  var own = whole($('code').value); if (own !== null) return checkOwn(own);
+  if (!p) { v.className = 'verdict no'; v.textContent = 'That code isn\'t right'; $('detail').textContent = 'Type the number on your own ticket, or the full code on one the app made.'; return; }
   var t = Bingo.ticketFrom(p.code), c = calls(), at = Bingo.wonAt(t, c)[G.stage];
   var late = G.started !== null && p.minute > G.started, future = p.minute > Bingo.nowMinute() + 5;
   $('code').value = p.code;
-  if (late || future) {
+  var sale = saleFor(p), who = sale ? sale.name : '';
+  var bad = !late && !future && limited() && paidFor(sale, false);
+  if (bad) fail(bad[0], bad[1]);
+  else if (late || future) {
     v.className = 'verdict no'; v.textContent = future ? 'That\'s not a real ticket code' : 'Not valid for this game';
     $('detail').textContent = future ? 'Check it and try again.' : 'This ticket was made after the first number was called.';
   } else if (at) {
-    v.className = 'verdict yes'; v.textContent = 'Winner: ' + STAGE[G.stage].toLowerCase();
-    if (tv) tv.postMessage({ win: STAGE[G.stage] + ' on number ' + c[at - 1] });
-    $('detail').textContent = at === c.length ? 'Won on the last number called, ' + c[at - 1] + '.' : 'Was ready on ' + c[at - 1] + ', ' + (c.length - at) + (c.length - at === 1 ? ' number' : ' numbers') + ' ago.';
+    win(who, at, c);
   } else { v.className = 'verdict no'; v.textContent = 'No ' + STAGE[G.stage].toLowerCase() + ' yet'; $('detail').textContent = 'Called numbers are marked below.'; }
   box.innerHTML = '<table>' + t.map(function(r) { return '<tr>' + r.map(function(n) { return n ? '<td' + (c.indexOf(n) >= 0 ? ' class="hit"' : '') + '>' + n + '</td>' : '<td class="no"></td>'; }).join('') + '</tr>'; }).join('') + '</table>';
   box.hidden = false;
@@ -241,6 +379,7 @@ $('chk').onsubmit = function(e) {
 $('tv').onclick = function() { window.open('tv.html', 'mii-bingo-tv', 'width=1280,height=720'); };
 // If the caller is open in another tab, keep both on the same game
 window.addEventListener('storage', function(e) {
+  if (e.key === SKEY || e.key === BKEY) { sales = Bingo.load(SKEY, []); batches = Bingo.load(BKEY, []); drawSales(); }
   if (e.key !== KEY || !e.newValue) return;
   stopAuto(); G = Bingo.load(KEY, G); $('ask').hidden = true; if (!G.n) clearCheck(); draw();
 });

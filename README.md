@@ -21,6 +21,27 @@ The TV shows a winner screen with confetti as soon as a winning ticket is checke
 
 Refreshing the caller page doesn't lose the game.
 
+## Selling paper tickets
+
+Everything goes under **Tickets for this game** on the caller page and locks at the first number. Once anything is listed, only listed tickets can win.
+
+**Your own numbered tickets (shop-bought books)**
+
+1. Before each game, add the batch: first and last ticket number.
+2. When you've finished selling, change the end number to the last ticket sold, so unsold ones can't win.
+3. Names are optional. Type a ticket number (1042) or a run (1042-1047) and who bought it.
+4. When someone shouts, type their ticket number, then read off the winning numbers. The app can't see what's printed on your own tickets, so check them against the real ticket.
+
+**Tickets printed from the app**
+
+1. Print them on the laptop you'll call from. Each sheet has a number.
+2. Type the sheet number and name once they've paid.
+3. When someone shouts, type the ticket code. The app knows the numbers, so that's all it needs.
+
+The list stays on that laptop. Starting a new game offers to clear it, and carries on from the last ticket sold.
+
+**Don't sell phone tickets.** The Gambling Commission's rules for clubs without a bingo licence don't allow bingo to be played online in any way. Players must also be members or their guests, and over 18: https://www.gamblingcommission.gov.uk/licensees-and-businesses/guide/page/exempt-gaming-in-clubs-and-institutions
+
 ## Club voices
 
 1. Each person opens `record.html`, records their numbers and presses **Send my recordings**. It makes a `bingo-voice-name.txt` file.

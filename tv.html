@@ -61,8 +61,8 @@ body{font-size:1.45vw;height:100vh;min-height:0;overflow:hidden;padding:2.2vw 2.
 <body>
 <div class="left"><div class="for" id="stage">Playing for 1 line</div><div class="stagebox" id="sb"><div class="glow"></div><div class="ball none" id="ball"></div></div><div id="nick"></div><div class="last" id="last"></div></div>
 <div class="right"><div class="board" id="board"></div>
-<div class="join"><div class="qr"></div><div><b>Play on your phone, just for fun</b><span>Scan for a ticket before the first number</span></div><img class="club" src="club.webp" alt="Madeley Club"><div class="num"><b id="count">0</b><span>called</span></div></div></div>
-<div id="idle"><img class="club" src="club.webp" alt="Madeley Club"><div><h1>Madeley Club <span>Bingo</span></h1><div class="scan"><div class="qr"></div><div>Scan for a phone ticket, just for fun.<br>Eyes down soon!</div></div></div></div>
+<div class="join"><div><b>No more tickets this game</b><span>Good luck! Shout when you've got it</span></div><img class="club" src="club.webp" alt="Madeley Club"><div class="num"><b id="count">0</b><span>called</span></div></div></div>
+<div id="idle"><img class="club" src="club.webp" alt="Madeley Club"><div><h1>Madeley Club <span>Bingo</span></h1><div class="scan"><div class="qr" id="qr"></div><div id="how"></div></div></div></div>
 <div id="win" role="status"><img src="club.webp" alt=""><b>Winner!</b><span id="win-t"></span></div>
 <script src="bingo.js"></script>
 <script src="fx.js"></script>
@@ -107,6 +107,9 @@ function draw(d, first) {
 }
 // The saved game is the truth. Messages make it instant; checking every second means it can't get stuck.
 function sync(first) {
+  var paid = Bingo.load('mii-bingo-sales', []).length + Bingo.load('mii-bingo-batches', []).length > 0; // phone tickets can't be used in a paid game
+  $('qr').hidden = paid;
+  $('how').textContent = paid ? 'Get your tickets before the first number. Eyes down soon!' : 'Scan for a phone ticket, just for fun. Get in before the first number!';
   var g = Bingo.load('mii-bingo-game', null);
   if (g) draw({ calls: g.order.slice(0, g.n), stage: g.stage }, first === true);
   else if (first === true) draw({ calls: [], stage: 0 }, true);
