@@ -45,6 +45,26 @@ var Voices = (function() {
       node.start(0, c.s, Math.max(.1, c.e - c.s));
     },
     file: function(p) { return new File([JSON.stringify({ app: 'mii-bingo-voice', v: 1, id: p.id, name: p.name, clips: p.clips })], 'bingo-voice-' + (p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'club') + '.txt', { type: 'text/plain' }); },
+    // Fetches everyone in the repo's voices folder. Copies are kept on the device, so they
+    // still work offline and only new or changed files are downloaded.
+    sync: async function() {
+      var m = location.hostname.match(/^([\w-]+)\.github\.io$/), repo = m ? m[1] + '/' + location.pathname.split('/')[1] : 'miimediatv-source/mii-bingo';
+      var res = await fetch('https://api.github.com/repos/' + repo + '/contents/voices');
+      if (!res.ok && res.status !== 404) throw new Error('GitHub ' + res.status);
+      var files = res.ok ? (await res.json()).filter(function(f) { return f.type === 'file' && /\.txt$/i.test(f.name); }) : [];
+      var have = await this.all(), changed = false, failed = 0;
+      for (var f of files) {
+        if (have.some(function(p) { return p.web === f.name && p.sha === f.sha; })) continue;
+        try {
+          var r = await fetch('voices/' + encodeURIComponent(f.name) + '?v=' + f.sha); if (!r.ok) throw new Error(r.status);
+          var p = await this.read(await r.blob()), mine = have.filter(function(h) { return h.id === p.id; })[0];
+          if (mine && !mine.web) continue; // recorded or added on this device: that copy wins
+          p.web = f.name; p.sha = f.sha; await this.put(p); changed = true;
+        } catch (e) { console.error(f.name, e); failed++; }
+      }
+      for (var h of have) if (h.web && !files.some(function(f) { return f.name === h.web; })) { await this.del(h.id); changed = true; }
+      return { changed: changed, failed: failed };
+    },
     // Files come from other people, so only keep what looks right
     read: async function(file) {
       if (file.size > 40e6) throw new Error('too big');

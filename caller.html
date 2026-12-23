@@ -163,7 +163,9 @@ async function loadPeople(pick) {
     var d = document.createElement('div'), n = document.createElement('b'), c = document.createElement('span'), x = document.createElement('button');
     d.className = 'person'; n.textContent = p.name; c.textContent = Object.keys(p.clips).length + ' of 90'; x.textContent = 'Remove'; x.type = 'button';
     x.onclick = async function() { if (x.textContent === 'Remove') { x.textContent = 'Sure? Remove'; return; } await Voices.del(p.id); loadPeople(); };
-    d.append(n, c, x); $('people').append(d);
+    if (p.web) c.textContent += ', online';
+    d.append(n, c); if (!p.web) d.append(x); // online people are removed by deleting their file
+    $('people').append(d);
   });
 }
 $('add').onclick = function() { $('pack').click(); };
@@ -174,7 +176,10 @@ $('pack').onchange = async function() {
   $('pack-msg').hidden = false; $('pack-msg').textContent = (good.length ? 'Added ' + good.join(', ') + '. ' : '') + (bad ? bad + (bad > 1 ? ' files weren\'t' : ' file wasn\'t') + ' a bingo voice.' : '');
 };
 window.addEventListener('focus', function() { loadPeople(); });
-loadPeople();
+loadPeople().then(function() { return Voices.sync(); }).then(function(r) {
+  if (r.changed) loadPeople();
+  if (r.failed) { $('pack-msg').hidden = false; $('pack-msg').textContent = 'Some online voices didn\'t load. Refresh to try again.'; }
+}).catch(function(e) { console.error('Online voices:', e); }); // offline: saved copies still work
 function clipFor(n) {
   var w = $('who').value; if (w.indexOf('club:') !== 0) return null;
   var who = people.filter(function(p) { return p.clips[n] && (w === 'club:*' || w === 'club:' + p.id); });

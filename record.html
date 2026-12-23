@@ -101,7 +101,7 @@ $('rec').onclick = async function() {
       try {
         var clip = await Voices.makeClip(new Blob(bits, { type: mr.mimeType }));
         if (!clip) msg('Didn\u2019t hear anything. Try again, a bit closer.');
-        else { P.clips[n] = clip; await Voices.put(P); Voices.play(clip); msg(done() === list.length ? 'That\u2019s the lot! Send them below.' : 'Saved'); }
+        else { P.clips[n] = clip; delete P.web; delete P.sha; await Voices.put(P); Voices.play(clip); msg(done() === list.length ? 'That\u2019s the lot! Send them below.' : 'Saved'); }
       } catch (e) { console.error(e); msg('That didn\u2019t save. Try again.'); }
       busy = false; draw();
     };

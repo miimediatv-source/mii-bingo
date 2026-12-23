@@ -9,7 +9,7 @@ Paste into a new Claude Project (as instructions or a file), or keep beside the 
 - `bingo.js`: ticket engine, number nicknames, storage helpers
 - `caller.html`, `tv.html`, `tickets.html`, `index.html` (phone ticket), `style.css`
 - `fx.js`: confetti. `club.webp`: club building artwork
-- `voices.js`, `record.html`: club voice recordings, stored in IndexedDB and shared as text files
+- `voices.js`, `record.html`: club voice recordings, shared as text files. Files in `voices/` load on every device (found through the GitHub API, then kept in IndexedDB)
 - `test.js`: run with `node test.js` after any change to `bingo.js`
 
 ## Decisions so far

@@ -24,9 +24,10 @@ Refreshing the caller page doesn't lose the game.
 ## Club voices
 
 1. Each person opens `record.html`, records their numbers and presses **Send my recordings**. It makes a `bingo-voice-name.txt` file.
-2. On the caller laptop, tick **Read numbers aloud**, press **Add club voices** and pick the files.
+2. **To use them on every device:** upload the files to the `voices` folder in this repo. The caller page finds them by itself.
+3. **To keep them on one laptop:** tick **Read numbers aloud**, press **Add club voices** and pick the files instead.
 
-Recordings stay on that laptop, in that browser, so keep the files as a backup. Numbers nobody has recorded use the computer voice. Don't upload voice files to this public repo unless everyone in them is happy with that.
+This repo is public, so only upload voices of people who are happy with that. Each device keeps a copy, so voices still work if the internet drops. Numbers nobody has recorded use the computer voice.
 
 ## How ticket checking works
 
