@@ -34,6 +34,7 @@ h2{font-size:1.05rem;margin-bottom:.6rem}
 .opt{display:flex;align-items:center;gap:.6rem;min-height:44px;text-align:left}
 .opt input{width:20px;height:20px;accent-color:var(--or)}
 select{background:#150b07;border:1.5px solid var(--line);border-radius:10px;padding:.4rem .6rem;margin-left:auto}
+#voice-opts{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0 10px}#voice-opts select{margin:0;width:100%;min-height:42px}#voice-opts .btn,#voice-opts p{grid-column:1/-1}
 .ask{border-color:var(--or)}.ask div{display:flex;gap:8px;margin-top:10px}
 #check-ticket{max-width:520px}
 #check-ticket td{height:44px;font-size:1.2rem}
@@ -55,6 +56,12 @@ select{background:#150b07;border:1.5px solid var(--line);border-radius:10px;padd
       </div>
       <div class="card">
         <label class="opt"><input type="checkbox" id="voice">Read numbers aloud</label>
+        <div id="voice-opts" hidden>
+          <label class="hint" for="who">Voice</label><select id="who"></select>
+          <label class="hint" for="rate">Speed</label><select id="rate"><option value="0.8">Slow</option><option value="0.92" selected>Normal</option><option value="1.08">Quick</option></select>
+          <button class="btn" id="try" type="button">Try it</button>
+          <p class="hint" id="voice-tip" hidden>Only basic voices found. Open this page in Microsoft Edge for much better ones.</p>
+        </div>
         <label class="opt"><input type="checkbox" id="auto">Call automatically<select id="secs" aria-label="Seconds between numbers"><option value="6">every 6s</option><option value="8" selected>every 8s</option><option value="10">every 10s</option><option value="14">every 14s</option></select></label>
       </div>
     </div>
@@ -97,12 +104,50 @@ function draw() {
   document.querySelectorAll('#seg button').forEach(function(b) { b.setAttribute('aria-pressed', +b.dataset.s === G.stage); });
   send();
 }
-function say(n) {
-  if (!$('voice').checked || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  var digits = n > 9 ? String(n).split('').join(' and ') + ', ' : '';
-  var u = new SpeechSynthesisUtterance(Bingo.NAMES[n - 1] + ', ' + digits + n); u.lang = 'en-GB'; u.rate = .92; speechSynthesis.speak(u);
+// Voices come from the browser, so the list differs between Edge, Chrome and phones
+var voices = [], V = Bingo.load('mii-bingo-voice', {}), sayTimer = null;
+function score(v) { // higher is better
+  var n = v.name, uk = /^en[-_]GB/i.test(v.lang);
+  return (uk ? 100 : 0) + (/natural|neural|premium/i.test(n) ? 60 : /enhanced|siri/i.test(n) ? 40 : /google/i.test(n) ? 30 : 0) + (/sonia|ryan|libby/i.test(n) ? 5 : 0);
 }
+function loadVoices() {
+  if (!window.speechSynthesis) return;
+  voices = speechSynthesis.getVoices().filter(function(v) { return /^en/i.test(v.lang); }).sort(function(a, b) { return score(b) - score(a); });
+  $('who').textContent = '';
+  voices.forEach(function(v) {
+    var o = document.createElement('option'); o.value = v.voiceURI;
+    o.textContent = v.name.replace(/^Microsoft /, '').replace(/ Online| - English.*$/g, '').replace('(Natural)', '(natural)') + (/GB/i.test(v.lang) ? '' : ' · ' + v.lang);
+    $('who').append(o);
+  });
+  if (voices.some(function(v) { return v.voiceURI === V.uri; })) $('who').value = V.uri;
+  $('voice-tip').hidden = !voices.length || score(voices[0]) >= 130;
+}
+if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } else $('voice').disabled = true;
+if (V.rate) $('rate').value = V.rate;
+$('voice').checked = !!V.on; $('voice-opts').hidden = !V.on;
+function saveVoice() { V.on = $('voice').checked; V.rate = $('rate').value; $('voice-opts').hidden = !V.on; Bingo.save('mii-bingo-voice', V); }
+$('voice').onchange = function() { saveVoice(); if (this.checked) speak(88); else { clearTimeout(sayTimer); speechSynthesis.cancel(); } };
+$('who').onchange = function() { V.uri = this.value; saveVoice(); speak(88); };
+$('rate').onchange = function() { saveVoice(); speak(88); };
+$('try').onclick = function() { speak(1 + Bingo.random(90)); };
+function phrases(n) { // nickname, a beat, then the number the way a caller says it
+  var d = String(n).split('');
+  if (n < 10) return [Bingo.NAMES[n - 1] + '.', 'Number ' + n + '.'];
+  if (d[1] === '0') return [Bingo.NAMES[n - 1] + '.', n + '.'];
+  return [Bingo.NAMES[n - 1] + '.', d[0] + ' and ' + d[1] + '.', n + '.'];
+}
+function speak(n) {
+  speechSynthesis.cancel(); clearTimeout(sayTimer);
+  sayTimer = setTimeout(function() { // Chrome can drop speech started straight after a cancel
+    var v = voices.filter(function(v) { return v.voiceURI === $('who').value; })[0];
+    phrases(n).forEach(function(t) {
+      var u = new SpeechSynthesisUtterance(t);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+      u.rate = +$('rate').value; speechSynthesis.speak(u);
+    });
+  }, 80);
+}
+function say(n) { if ($('voice').checked && window.speechSynthesis) speak(n); }
 function call() {
   if (G.n >= 90) return stopAuto();
   if (!G.n) G.started = Bingo.nowMinute();
