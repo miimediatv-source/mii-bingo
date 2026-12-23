@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0806">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>Bingo caller</title>
+<style>
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px 40px}
+.layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.layout{grid-template-columns:330px minmax(0,1fr)}}
+.now{text-align:center}
+.now .ball{width:190px;font-size:5.4rem;margin:4px auto 10px}
+.now .ball.none{font-size:1.1rem;opacity:.55}
+.nick{font-size:1.25rem;font-weight:600;min-height:1.5em}
+.call{width:100%;min-height:68px;font-size:1.3rem;margin:12px 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.last{display:flex;justify-content:center;gap:6px;margin-top:12px;min-height:40px}.last .ball{width:40px;font-size:1rem}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:14px;padding:4px;background:#120905;margin-bottom:14px}
+.seg button{min-height:46px;border-radius:10px;font-weight:600;color:var(--mut)}
+.seg [aria-pressed=true]{background:var(--or);color:#1a0b04}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,1vw,5px)}
+.board span{display:grid;place-items:center;aspect-ratio:1.35;border-radius:9px;background:#150b07;border:1px solid #38200f;color:#8d7565;font-weight:600;font-variant-numeric:tabular-nums}
+.board .on{background:var(--or);border-color:var(--or);color:#1a0b04}
+.board .new{box-shadow:0 0 0 3px #fff}
+.col{display:grid;gap:16px;align-content:start;grid-template-columns:minmax(0,1fr)}
+@media(max-width:520px){.top{flex-wrap:wrap}.top .r{margin-left:0;width:100%}.top .r>*{flex:1}.now .ball{width:140px;font-size:4rem}}
+h2{font-size:1.05rem;margin-bottom:.6rem}
+.chk{display:flex;gap:8px}.chk input{text-transform:uppercase}
+.verdict{font-size:1.15rem;font-weight:600;margin:12px 0 4px}.verdict.yes{color:var(--green)}.verdict.no{color:#ff8a80}
+.verdict+.hint{margin-bottom:10px;color:var(--soft)}
+.opt{display:flex;align-items:center;gap:.6rem;min-height:44px;text-align:left}
+.opt input{width:20px;height:20px;accent-color:var(--or)}
+select{background:#150b07;border:1.5px solid var(--line);border-radius:10px;padding:.4rem .6rem;margin-left:auto}
+.ask{border-color:var(--or)}.ask div{display:flex;gap:8px;margin-top:10px}
+#check-ticket{max-width:520px}
+#check-ticket td{height:44px;font-size:1.2rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="ball mini c0">90</div><div><b>Bingo caller</b><small id="count">Ready to start</small></div>
+    <div class="r"><a class="btn" href="tickets.html" target="_blank">Print tickets</a><button class="btn main" id="tv">Open on TV</button></div></header>
+  <div class="card ask" id="ask" hidden style="margin-bottom:14px"><b>Start a new game? This clears every number called.</b><div><button class="btn main" id="new-y">New game</button><button class="btn" id="new-n">Keep playing</button></div></div>
+  <div class="layout">
+    <div class="col">
+      <div class="card now">
+        <div id="ball" class="ball none">Ready</div>
+        <div class="nick" id="nick"></div>
+        <button class="btn main call" id="call">Call first number</button>
+        <div class="two"><button class="btn" id="undo">Undo</button><button class="btn" id="new">New game</button></div>
+        <div class="last" id="last" aria-label="Previous numbers"></div>
+      </div>
+      <div class="card">
+        <label class="opt"><input type="checkbox" id="voice">Read numbers aloud</label>
+        <label class="opt"><input type="checkbox" id="auto">Call automatically<select id="secs" aria-label="Seconds between numbers"><option value="6">every 6s</option><option value="8" selected>every 8s</option><option value="10">every 10s</option><option value="14">every 14s</option></select></label>
+      </div>
+    </div>
+    <div class="col">
+      <div>
+        <div class="seg" id="seg"><button data-s="0">1 line</button><button data-s="1">2 lines</button><button data-s="2">Full house</button></div>
+        <div class="board" id="board"></div>
+      </div>
+      <div class="card">
+        <h2>Check a ticket</h2>
+        <form class="chk" id="chk"><input type="text" id="code" placeholder="Ticket code, e.g. K7M-4Q2X-3" aria-label="Ticket code" autocomplete="off" spellcheck="false"><button class="btn main">Check</button></form>
+        <div id="result" role="status"><div class="verdict" id="verdict"></div><div class="hint" id="detail"></div><div class="ticket" id="check-ticket" hidden></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="bingo.js"></script>
+<script>
+// The whole draw order is shuffled up front, so Undo then Call gives the same number back
+var KEY = 'mii-bingo-game', $ = function(id) { return document.getElementById(id); };
+function newGame() { var a = []; for (var i = 1; i <= 90; i++) a.push(i); for (i = 89; i > 0; i--) { var j = Bingo.random(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return { order: a, n: 0, stage: 0, started: null }; }
+var G = Bingo.load(KEY, null) || newGame(), timer = null;
+var STAGE = ['1 line', '2 lines', 'Full house'];
+var tv = 'BroadcastChannel' in window ? new BroadcastChannel('mii-bingo') : null;
+function calls() { return G.order.slice(0, G.n); }
+function col(n) { return 'c' + Math.min(8, Math.floor(n / 10)); }
+for (var i = 1; i <= 90; i++) { var s = document.createElement('span'); s.textContent = i; $('board').append(s); }
+function send() { if (tv) tv.postMessage({ calls: calls(), stage: G.stage }); }
+function draw() {
+  Bingo.save(KEY, G);
+  var c = calls(), n = c[c.length - 1];
+  $('ball').className = 'ball ' + (n ? col(n) : 'none'); $('ball').textContent = n || 'Ready';
+  $('nick').textContent = n ? Bingo.NAMES[n - 1] : '';
+  $('call').textContent = G.n >= 90 ? 'All numbers called' : n ? 'Call next number' : 'Call first number';
+  $('call').disabled = G.n >= 90; $('undo').disabled = !G.n;
+  $('count').textContent = G.n ? G.n + ' called, ' + (90 - G.n) + ' left' : 'Ready to start';
+  $('last').textContent = '';
+  c.slice(-6, -1).reverse().forEach(function(x) { var b = document.createElement('div'); b.className = 'ball ' + col(x); b.textContent = x; $('last').append(b); });
+  Array.prototype.forEach.call($('board').children, function(e, i) { e.className = c.indexOf(i + 1) < 0 ? '' : i + 1 === n ? 'on new' : 'on'; });
+  document.querySelectorAll('#seg button').forEach(function(b) { b.setAttribute('aria-pressed', +b.dataset.s === G.stage); });
+  send();
+}
+function say(n) {
+  if (!$('voice').checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  var digits = n > 9 ? String(n).split('').join(' and ') + ', ' : '';
+  var u = new SpeechSynthesisUtterance(Bingo.NAMES[n - 1] + ', ' + digits + n); u.lang = 'en-GB'; u.rate = .92; speechSynthesis.speak(u);
+}
+function call() {
+  if (G.n >= 90) return stopAuto();
+  if (!G.n) G.started = Bingo.nowMinute();
+  G.n++; draw(); say(G.order[G.n - 1]); if (G.n >= 90) stopAuto();
+}
+function stopAuto() { clearInterval(timer); timer = null; $('auto').checked = false; }
+function startAuto() { clearInterval(timer); timer = setInterval(call, +$('secs').value * 1000); }
+$('call').onclick = function() { call(); if (timer) startAuto(); };
+$('undo').onclick = function() { stopAuto(); if (G.n) G.n--; if (!G.n) G.started = null; draw(); };
+$('auto').onchange = function() { if (this.checked) { call(); if (G.n < 90) startAuto(); } else stopAuto(); };
+$('secs').onchange = function() { if (timer) startAuto(); };
+$('new').onclick = function() { stopAuto(); if (!G.n) { G = newGame(); draw(); clearCheck(); } else { $('ask').hidden = false; $('ask').scrollIntoView({ block: 'center' }); } };
+$('new-n').onclick = function() { $('ask').hidden = true; };
+$('new-y').onclick = function() { G = newGame(); $('ask').hidden = true; clearCheck(); draw(); };
+document.querySelectorAll('#seg button').forEach(function(b) { b.onclick = function() { G.stage = +b.dataset.s; draw(); }; });
+document.addEventListener('keydown', function(e) { if (e.code === 'Space' && !/INPUT|BUTTON|SELECT|A/.test(e.target.tagName)) { e.preventDefault(); $('call').click(); } });
+
+function clearCheck() { $('verdict').textContent = $('detail').textContent = $('code').value = ''; $('check-ticket').hidden = true; }
+$('chk').onsubmit = function(e) {
+  e.preventDefault(); stopAuto(); // pause while a claim is checked
+  var p = Bingo.parseCode($('code').value), v = $('verdict'), box = $('check-ticket');
+  box.hidden = true; $('detail').textContent = '';
+  if (!p) { v.className = 'verdict no'; v.textContent = 'That code isn\'t right'; $('detail').textContent = 'It should be 7 letters and numbers, then the ticket number from 1 to 6.'; return; }
+  var t = Bingo.ticketFrom(p.code), c = calls(), at = Bingo.wonAt(t, c)[G.stage];
+  var late = G.started !== null && p.minute > G.started, future = p.minute > Bingo.nowMinute() + 5;
+  $('code').value = p.code;
+  if (late || future) {
+    v.className = 'verdict no'; v.textContent = future ? 'That\'s not a real ticket code' : 'Not valid for this game';
+    $('detail').textContent = future ? 'Check it and try again.' : 'This ticket was made after the first number was called.';
+  } else if (at) {
+    v.className = 'verdict yes'; v.textContent = 'Winner: ' + STAGE[G.stage].toLowerCase();
+    $('detail').textContent = at === c.length ? 'Won on the last number called, ' + c[at - 1] + '.' : 'Was ready on ' + c[at - 1] + ', ' + (c.length - at) + (c.length - at === 1 ? ' number' : ' numbers') + ' ago.';
+  } else { v.className = 'verdict no'; v.textContent = 'No ' + STAGE[G.stage].toLowerCase() + ' yet'; $('detail').textContent = 'Called numbers are marked below.'; }
+  box.innerHTML = '<table>' + t.map(function(r) { return '<tr>' + r.map(function(n) { return n ? '<td' + (c.indexOf(n) >= 0 ? ' class="hit"' : '') + '>' + n + '</td>' : '<td class="no"></td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+  box.hidden = false;
+};
+$('tv').onclick = function() { window.open('tv.html', 'mii-bingo-tv', 'width=1280,height=720'); };
+if (tv) tv.onmessage = function(e) { if (e.data === 'hello') send(); };
+draw();
+</script>
+</body>
+</html>

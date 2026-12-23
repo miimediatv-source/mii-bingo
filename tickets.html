@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0806">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>Print bingo tickets</title>
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 40px}
+.form{display:grid;grid-template-columns:1fr 130px;gap:12px;margin-bottom:12px}
+.form label{font-weight:500;font-size:.92rem}.form input{margin-top:.35rem}
+.sheet{background:#fff;color:#000;padding:8mm 10mm;border-radius:6px;margin-top:18px}
+.sheet h2{font-size:13pt;display:flex;justify-content:space-between;margin-bottom:2.5mm}
+.t{border:1.6pt solid #000;margin-bottom:3mm;break-inside:avoid}
+.t table{width:100%;border-collapse:collapse;table-layout:fixed}
+.t td{border:.6pt solid #000;height:11.6mm;text-align:center;font-weight:700;font-size:19pt;font-variant-numeric:tabular-nums}
+.t td.no{background:#d9d9d9;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.t div{border-top:.6pt solid #000;font-size:9.5pt;font-weight:600;padding:.6mm 2mm;display:flex;justify-content:space-between}
+@page{size:A4 portrait;margin:8mm 10mm}
+@media print{html,body{background:#fff}body{min-height:0}.no-print{display:none!important}.wrap{max-width:none;padding:0}.sheet{padding:0;margin:0;border-radius:0;break-after:page}.sheet:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="no-print">
+    <header class="top"><div class="ball mini c0">90</div><div><b>Print tickets</b><small>Six tickets on each A4 sheet</small></div></header>
+    <div class="card">
+      <div class="form"><label>Heading<input type="text" id="title" maxlength="50" value="Madeley Club Bingo"></label><label>Sheets<input type="number" id="n" min="1" max="100" value="10"></label></div>
+      <button class="btn main" id="go">Make and print</button>
+      <p class="hint" style="margin-top:.7rem">Print them before the game starts. Each sheet uses every number from 1 to 90 once, and every ticket has a code the caller can check.</p>
+    </div>
+  </div>
+  <div id="out"></div>
+</div>
+<script src="bingo.js"></script>
+<script>
+var $ = function(id) { return document.getElementById(id); };
+function make(count) {
+  $('out').textContent = ''; var used = {};
+  for (var i = 0; i < count; i++) {
+    var code; do { code = Bingo.newStripCode(); } while (used[code]); used[code] = 1;
+    var s = document.createElement('div'); s.className = 'sheet';
+    var h = document.createElement('h2'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = $('title').value; b.textContent = 'Sheet ' + (i + 1); h.append(a, b); s.append(h);
+    Bingo.makeStrip(code).forEach(function(t, k) {
+      var d = document.createElement('div'); d.className = 't';
+      d.innerHTML = '<table>' + t.map(function(r) { return '<tr>' + r.map(function(n) { return n ? '<td>' + n + '</td>' : '<td class="no"></td>'; }).join('') + '</tr>'; }).join('') + '</table><div><span>Ticket code</span><span>' + code + '-' + (k + 1) + '</span></div>';
+      s.append(d);
+    });
+    $('out').append(s);
+  }
+}
+$('go').onclick = function() { var n = Math.min(100, Math.max(1, Math.round(+$('n').value) || 1)); $('n').value = n; make(n); setTimeout(function() { window.print(); }, 100); };
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0806">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>Madeley Club Bingo · Your ticket</title>
+<style>
+.wrap{max-width:600px;margin:0 auto;padding:0 12px 40px}
+.ticket{margin-bottom:14px}
+.ticket button{width:100%;height:100%;font-weight:inherit;font-size:inherit;display:block;touch-action:manipulation}
+.ticket button[aria-pressed=true]{background:radial-gradient(circle,#ff7a2b 0 62%,transparent 64%)}
+.ticket.shout{border-color:var(--green);box-shadow:0 0 24px #5fe04a66}
+.ticket.shout .bar{background:var(--green)}
+.how{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.how span{margin-right:auto;font-weight:500}
+.how button{min-width:46px;min-height:44px;border:1px solid var(--line);border-radius:12px;font-weight:600;color:var(--mut)}
+.how [aria-pressed=true]{background:#ff7a2b26;border-color:var(--or);color:var(--txt)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.ask{margin-bottom:14px}.ask div{display:flex;gap:10px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="ball mini c0">90</div><div><b>Madeley Club Bingo</b><small>Tap a number when it's called</small></div></header>
+  <div class="how" id="how"><span>How many tickets?</span></div>
+  <div class="card ask" id="ask" hidden><b id="ask-t"></b><div><button class="btn main" id="ask-y"></button><button class="btn" id="ask-n">Keep playing</button></div></div>
+  <div id="tickets"></div>
+  <div class="acts"><button class="btn" id="clear">Clear marks</button><button class="btn" id="fresh">New ticket</button></div>
+  <p class="hint">Got a line or a house? Shout, then read your ticket code to the caller. Get your ticket before the first number: later ones won't count. Phone tickets are just for fun.</p>
+</div>
+<script src="bingo.js"></script>
+<script>
+var S = Bingo.load('mii-bingo-ticket', null);
+if (!S || !Bingo.parseCode(S.code + '-1')) S = { code: Bingo.newStripCode(), n: 1, marks: [] };
+var $ = function(id) { return document.getElementById(id); };
+function save() { Bingo.save('mii-bingo-ticket', S); }
+[1, 2, 3, 6].forEach(function(n) {
+  var b = document.createElement('button'); b.textContent = n; b.dataset.n = n;
+  b.onclick = function() { S.n = n; save(); draw(); };
+  $('how').append(b);
+});
+function status(t) {
+  var toGo = t.map(function(r) { return r.filter(function(n) { return n && S.marks.indexOf(n) < 0; }).length; });
+  var lines = toGo.filter(function(n) { return !n; }).length, left = toGo.reduce(function(a, b) { return a + b; });
+  if (lines === 3) return ['Full house! Shout!', true];
+  if (left === 1) return ['1 to go for the house', false];
+  if (lines) return [lines === 1 ? 'You have a line' : 'You have 2 lines', true];
+  return [Math.min.apply(null, toGo) === 1 ? '1 to go for a line' : '', false];
+}
+function draw() {
+  document.querySelectorAll('#how button').forEach(function(b) { b.setAttribute('aria-pressed', +b.dataset.n === S.n); });
+  var box = $('tickets'); box.textContent = '';
+  Bingo.makeStrip(S.code).slice(0, S.n).forEach(function(t, i) {
+    var d = document.createElement('div'); d.className = 'ticket';
+    var bar = document.createElement('div'); bar.className = 'bar';
+    var code = document.createElement('span'), st = document.createElement('span'); code.textContent = S.code + '-' + (i + 1); st.setAttribute('role', 'status');
+    bar.append(code, st);
+    var tb = document.createElement('table');
+    t.forEach(function(row) {
+      var tr = tb.insertRow();
+      row.forEach(function(n) {
+        var td = tr.insertCell();
+        if (!n) { td.className = 'no'; return; }
+        var b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', S.marks.indexOf(n) >= 0);
+        b.onclick = function() {
+          var at = S.marks.indexOf(n); if (at < 0) S.marks.push(n); else S.marks.splice(at, 1);
+          b.setAttribute('aria-pressed', at < 0); save(); upd();
+        };
+        td.append(b);
+      });
+    });
+    function upd() { var s = status(t); st.textContent = s[0]; d.classList.toggle('shout', s[1]); }
+    upd(); d.append(tb, bar); box.append(d);
+  });
+}
+function ask(text, yes, fn) { $('ask-t').textContent = text; $('ask-y').textContent = yes; $('ask').hidden = false; $('ask-y').onclick = function() { fn(); save(); draw(); $('ask').hidden = true; }; $('ask').scrollIntoView({ block: 'center' }); }
+$('ask-n').onclick = function() { $('ask').hidden = true; };
+$('clear').onclick = function() { ask('Clear all your marks?', 'Clear marks', function() { S.marks = []; }); };
+$('fresh').onclick = function() { ask('Swap this for a new ticket? You can\'t get it back.', 'New ticket', function() { S.code = Bingo.newStripCode(); S.marks = []; }); };
+async function awake() { try { if (document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', awake); document.addEventListener('click', awake, { once: true });
+save(); draw();
+</script>
+</body>
+</html>

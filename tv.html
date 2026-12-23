@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0806">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<title>Bingo TV</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+body{font-size:1.45vw;height:100vh;min-height:0;overflow:hidden;padding:2.2vw 2.6vw;display:grid;grid-template-columns:34vw 1fr;gap:2.6vw}
+.left{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;min-height:0}
+.for{font-size:1.5em;font-weight:700;color:#1a0b04;background:var(--or);border-radius:99px;padding:.3em 1.3em}
+#ball{width:min(25vw,46vh);font-size:min(12vw,22vh)}
+#ball.none{font-size:2vw;opacity:.6}
+#ball.pop{animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+#nick{font-size:2.1em;font-weight:700;line-height:1.15;min-height:1.2em}
+.last{display:flex;gap:.7vw}.last .ball{width:4.6vw;font-size:2vw}
+.right{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
+.board{flex:1;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(9,1fr);gap:.45vw}
+.board span{display:grid;place-items:center;border-radius:.6vw;background:#150b07;border:1px solid #38200f;color:#80695a;font-weight:700;font-size:min(2.1vw,4vh);font-variant-numeric:tabular-nums}
+.board .on{background:var(--or);color:#1a0b04;border-color:var(--or)}
+.board .new{background:#fff}
+.join{display:flex;align-items:center;gap:1.4vw}
+#qr{background:#fff;border-radius:.8vw;padding:.7vw}#qr img,#qr canvas{width:7.4vw;height:7.4vw;display:block}#qr img[style*=none]{display:none}
+.join b{display:block;font-size:1.25em}.join span{color:var(--mut)}
+.num{margin-left:auto;text-align:right}
+</style>
+</head>
+<body>
+<div class="left"><div class="for" id="stage">Playing for 1 line</div><div class="ball none" id="ball">Eyes down soon</div><div id="nick"></div><div class="last" id="last"></div></div>
+<div class="right"><div class="board" id="board"></div>
+<div class="join"><div id="qr"></div><div><b>Play on your phone, just for fun</b><span>Scan for a ticket before the first number</span></div><div class="num"><b id="count">0</b><span>called</span></div></div></div>
+<script src="bingo.js"></script>
+<script>
+var $ = function(id) { return document.getElementById(id); }, shown = 0;
+for (var i = 1; i <= 90; i++) { var s = document.createElement('span'); s.textContent = i; $('board').append(s); }
+function col(n) { return 'c' + Math.min(8, Math.floor(n / 10)); }
+function draw(d) {
+  var c = d.calls, n = c[c.length - 1];
+  $('stage').textContent = 'Playing for ' + ['1 line', '2 lines', 'a full house'][d.stage];
+  $('ball').textContent = n || 'Eyes down soon'; $('ball').className = 'ball ' + (n ? col(n) : 'none');
+  if (n && n !== shown) { void $('ball').offsetWidth; $('ball').classList.add('pop'); }
+  shown = n;
+  $('nick').textContent = n ? Bingo.NAMES[n - 1] : '';
+  $('last').textContent = '';
+  c.slice(-6, -1).reverse().forEach(function(x) { var b = document.createElement('div'); b.className = 'ball ' + col(x); b.textContent = x; $('last').append(b); });
+  Array.prototype.forEach.call($('board').children, function(e, i) { e.className = c.indexOf(i + 1) < 0 ? '' : i + 1 === n ? 'on new' : 'on'; });
+  $('count').textContent = c.length;
+}
+var g = Bingo.load('mii-bingo-game', null);
+draw(g ? { calls: g.order.slice(0, g.n), stage: g.stage } : { calls: [], stage: 0 });
+if ('BroadcastChannel' in window) { var ch = new BroadcastChannel('mii-bingo'); ch.onmessage = function(e) { if (e.data && e.data.calls) draw(e.data); }; ch.postMessage('hello'); }
+try { new QRCode($('qr'), { text: new URL('index.html', location.href).href, width: 240, height: 240 }); } catch (e) { $('qr').hidden = true; }
+</script>
+</body>
+</html>
